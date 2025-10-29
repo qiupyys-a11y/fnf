@@ -5,6 +5,7 @@ import flixel.FlxObject;
 import flixel.FlxSprite;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.group.FlxSpriteGroup;
+import flixel.math.FlxMath;
 import flixel.math.FlxPoint;
 import flixel.sound.FlxSound;
 import flixel.system.debug.watch.Tracker.TrackerProfile;
@@ -42,6 +43,13 @@ import funkin.util.HapticUtil;
 @:nullSafety
 class CharSelectSubState extends MusicBeatSubState
 {
+  static final SLOTS_PER_ROW:Int = 3;
+  static final SLOTS_PER_PAGE:Int = 9;
+
+  static final SLOT_LERP_VALUE:Float = 0.1;
+
+  var totalSlots:Int = SLOTS_PER_PAGE;
+
   // what the actual hell
   // having a hard time trying to make my changes work so i chose to be less stubborn and just remove them for now. - Zack
   // Left this here so somebody can remind me
@@ -52,8 +60,7 @@ class CharSelectSubState extends MusicBeatSubState
   var grpCursors:FlxTypedGroup<FlxSprite> = new FlxTypedGroup<FlxSprite>();
   var cursorConfirmed:FlxSprite = new FlxSprite(0, 0);
   var cursorDenied:FlxSprite = new FlxSprite(0, 0);
-  var cursorX:Int = 0;
-  var cursorY:Int = 0;
+  var curSelected:Int = Math.floor(SLOTS_PER_PAGE / 2);
   var cursorFactor:Float = 110;
   var cursorOffsetX:Float = -16;
   var cursorOffsetY:Float = -48;
@@ -103,6 +110,12 @@ class CharSelectSubState extends MusicBeatSubState
     super();
     rememberedChar = params?.character ?? Constants.DEFAULT_CHARACTER;
     loadAvailableCharacters();
+
+    // Add additional slots to fill up the last page.
+    if (totalSlots % SLOTS_PER_PAGE != 0)
+    {
+      totalSlots += (SLOTS_PER_PAGE - totalSlots % SLOTS_PER_PAGE);
+    }
   }
 
   function loadAvailableCharacters():Void
@@ -121,6 +134,8 @@ class CharSelectSubState extends MusicBeatSubState
       {
         targetPosition += 1;
       }
+
+      totalSlots = Std.int(Math.max(targetPosition, totalSlots));
 
       trace('Placing player ${playerId} at position ${targetPosition}');
       availableChars.set(targetPosition, playerId);
@@ -212,7 +227,7 @@ class CharSelectSubState extends MusicBeatSubState
       {
         if (charId == rememberedChar)
         {
-          setCursorPosition(pos);
+          curSelected = pos;
           break;
         }
       }
@@ -251,6 +266,12 @@ class CharSelectSubState extends MusicBeatSubState
 
     dipshitBacking.y += 210;
     FlxTween.tween(dipshitBacking, {y: dipshitBacking.y - 210}, 1.1, {ease: FlxEase.expoOut});
+
+    grpCursors = new FlxTypedGroup<FlxSprite>();
+    add(grpCursors);
+
+    grpIcons = new FlxSpriteGroup();
+    add(grpIcons);
 
     chooseDipshit = new FlxSprite(cutoutSize + 426, -13);
     chooseDipshit.loadGraphic(Paths.image('charSelect/chooseDipshit'));
@@ -296,8 +317,7 @@ class CharSelectSubState extends MusicBeatSubState
     // FlxG.debugger.track(charLightGF, "charLight");
     // FlxG.debugger.track(gfChill, "gfChill");
 
-    add(grpCursors);
-
+    cursor = new FlxSprite(0, 0);
     cursor.loadGraphic(Paths.image('charSelect/charSelector'));
     cursor.color = 0xFFFFFF00;
 
@@ -308,7 +328,6 @@ class CharSelectSubState extends MusicBeatSubState
 
     cursorDarkBlue.loadGraphic(Paths.image('charSelect/charSelector'));
     cursorDarkBlue.color = 0xFF3C74F7;
-
     cursorBlue.blend = BlendMode.SCREEN;
     cursorDarkBlue.blend = BlendMode.SCREEN;
 
@@ -518,12 +537,10 @@ class CharSelectSubState extends MusicBeatSubState
 
   function initLocks():Void
   {
-    add(grpIcons);
-
     FlxG.debugger.addTrackerProfile(new TrackerProfile(FlxSpriteGroup, ["x", "y"]));
     // FlxG.debugger.track(grpIcons, "iconGrp");
 
-    for (i in 0...9)
+    for (i in 0...totalSlots)
     {
       if (availableChars.exists(i) && PlayerRegistry.instance.isCharacterSeen(availableChars.get(i) ?? Constants.DEFAULT_CHARACTER))
       {
@@ -542,7 +559,7 @@ class CharSelectSubState extends MusicBeatSubState
         var isPlayerUnlocked:Bool = player?.isUnlocked() ?? false;
         if (availableChars.exists(i) && isPlayerUnlocked) nonLocks.push(i);
 
-        var temp:Lock = new Lock(0, 0, i);
+        var temp:Lock = new Lock(0, 0, i % SLOTS_PER_PAGE);
         temp.ID = 1;
 
         // temp.onAnimationComplete.add(function(anim) {
@@ -552,10 +569,13 @@ class CharSelectSubState extends MusicBeatSubState
         grpIcons.add(temp);
       }
 
-      var hitTemp:FlxObject = new FlxObject(grpIcons.members[i].x, grpIcons.members[i].y, 86, 86);
-      hitTemp.active = false;
-      hitTemp.scrollFactor.set();
-      grpHitboxes.add(hitTemp);
+      if (Math.floor(i / SLOTS_PER_PAGE) == 0)
+      {
+        var hitTemp:FlxObject = new FlxObject(grpIcons.members[i].x, grpIcons.members[i].y, 86, 86);
+        hitTemp.active = false;
+        hitTemp.scrollFactor.set();
+        grpHitboxes.add(hitTemp);
+      }
     }
 
     updateIconPositions();
@@ -565,32 +585,15 @@ class CharSelectSubState extends MusicBeatSubState
 
   function unLock():Void
   {
-    var index = nonLocks[0];
-
     pressedSelect = true;
-
-    var copy = 3;
-
-    var yThing = -1;
-
-    while ((index + 1) > copy)
-    {
-      yThing++;
-      copy += 3;
-    }
-
-    var xThing = (copy - index - 2) * -1;
-    // Look, I'd write better code but I had better aneurysms, my bad - Cheems
-    // felt - Zack
-    cursorY = yThing;
-    cursorX = xThing;
+    curSelected = nonLocks[0];
 
     selectSound.play(true);
 
     nonLocks.shift();
 
     selectTimer.start(0.5, function(_) {
-      var lock:Lock = cast grpIcons.group.members[index];
+      var lock:Lock = cast grpIcons.group.members[curSelected];
 
       lock.anim.getFrameLabel("unlockAnim").add(function() {
         playerChillOut.playAnimation("death");
@@ -609,7 +612,7 @@ class CharSelectSubState extends MusicBeatSubState
 
       lock.onAnimationComplete.addOnce(function(_) {
         // syncLock = null;
-        var char:Null<String> = availableChars.get(index) ?? Constants.DEFAULT_CHARACTER;
+        var char:Null<String> = availableChars.get(curSelected) ?? Constants.DEFAULT_CHARACTER;
         camera.flash(0xFFFFFFFF, 0.1);
         playerChill.playAnimation("unlock");
         playerChill.visible = true;
@@ -675,7 +678,7 @@ class CharSelectSubState extends MusicBeatSubState
       });
 
       playerChill.visible = false;
-      playerChill.switchChar(availableChars[index] ?? Constants.DEFAULT_CHARACTER);
+      playerChill.switchChar(availableChars[curSelected] ?? Constants.DEFAULT_CHARACTER);
 
       playerChillOut.visible = true;
     });
@@ -685,16 +688,25 @@ class CharSelectSubState extends MusicBeatSubState
   {
     grpIcons.x = cutoutSize + 450;
     grpIcons.y = 120;
+
+    var finalRow:Int = Math.floor(totalSlots / SLOTS_PER_ROW);
+    var curRow:Int = Math.floor(curSelected / SLOTS_PER_ROW);
+
+    grpIcons.y -= (FlxMath.bound(curRow, 1, finalRow - 2) - 1) * grpYSpread;
+
     for (index => member in grpIcons.members)
     {
-      var posX:Float = (index % 3);
-      var posY:Float = Math.floor(index / 3);
+      var posX:Float = (index % SLOTS_PER_ROW);
+      var posY:Float = Math.floor(index / SLOTS_PER_ROW);
 
       member.x = posX * grpXSpread;
       member.y = posY * grpYSpread;
 
       member.x += grpIcons.x;
       member.y += grpIcons.y;
+
+      member.x += (member.ID == 1 ? 10 : 0);
+      member.y += 17;
     }
 
     for (index => member in grpHitboxes.members)
@@ -824,13 +836,10 @@ class CharSelectSubState extends MusicBeatSubState
         {
           if (hitbox == null || !TouchUtil.overlaps(hitbox)) continue;
 
-          final indexCX:Int = (i % 3) - 1;
-          final indexCY:Int = Math.floor(i / 3) - 1;
-
-          if (indexCY != cursorY || indexCX != cursorX)
+          var curPage:Int = Math.floor(curSelected / SLOTS_PER_PAGE);
+          if (i + curPage * SLOTS_PER_PAGE != curSelected)
           {
-            cursorX = indexCX;
-            cursorY = indexCY;
+            curSelected = i + curPage * SLOTS_PER_PAGE;
             cursorDenied.visible = false;
             selectSound.play(true);
           }
@@ -839,7 +848,7 @@ class CharSelectSubState extends MusicBeatSubState
             mobileAccept = true;
           }
 
-          trace("Index: " + i + ", Row: " + cursorY + ", Column: " + cursorX);
+          trace("Index: " + i);
           break;
         }
       }
@@ -848,9 +857,24 @@ class CharSelectSubState extends MusicBeatSubState
       {
         mobileAccept = true;
       }
+
+      // On mobile, use swiping to scroll the page.
+      var maxPages:Int = Math.floor(totalSlots / SLOTS_PER_PAGE);
+      if (SwipeUtil.justSwipedUp && Math.floor(curSelected / SLOTS_PER_PAGE) > 0)
+      {
+        curSelected -= SLOTS_PER_PAGE;
+        cursorDenied.visible = false;
+        selectSound.play(true);
+      }
+
+      if (SwipeUtil.justSwipedDown && Math.floor(curSelected / SLOTS_PER_PAGE) < maxPages - 1)
+      {
+        curSelected += SLOTS_PER_PAGE;
+        cursorDenied.visible = false;
+        selectSound.play(true);
+      }
       #end
 
-      //
       if (controls.UI_UP) holdTmrUp += elapsed;
       if (controls.UI_UP_R)
       {
@@ -888,31 +912,36 @@ class CharSelectSubState extends MusicBeatSubState
 
       if (controls.UI_UP_P)
       {
-        cursorY -= 1;
+        var column:Int = curSelected % SLOTS_PER_ROW;
+        curSelected = FlxMath.wrap(curSelected - SLOTS_PER_ROW, column, totalSlots + column - 1);
+
         cursorDenied.visible = false;
-
         holdTmrUp = 0;
-
         selectSound.play(true);
       }
       if (controls.UI_DOWN_P)
       {
-        cursorY += 1;
+        var column:Int = curSelected % SLOTS_PER_ROW;
+        curSelected = FlxMath.wrap(curSelected + SLOTS_PER_ROW, column, totalSlots + column - 1);
+
         cursorDenied.visible = false;
         holdTmrDown = 0;
         selectSound.play(true);
       }
       if (controls.UI_LEFT_P)
       {
-        cursorX -= 1;
-        cursorDenied.visible = false;
+        var row:Int = Math.floor(curSelected / SLOTS_PER_ROW);
+        curSelected = FlxMath.wrap(curSelected - 1, row * SLOTS_PER_ROW, (row + 1) * SLOTS_PER_ROW - 1);
 
+        cursorDenied.visible = false;
         holdTmrLeft = 0;
         selectSound.play(true);
       }
       if (controls.UI_RIGHT_P)
       {
-        cursorX += 1;
+        var row:Int = Math.floor(curSelected / SLOTS_PER_ROW);
+        curSelected = FlxMath.wrap(curSelected + 1, row * SLOTS_PER_ROW, (row + 1) * SLOTS_PER_ROW - 1);
+
         cursorDenied.visible = false;
         holdTmrRight = 0;
         selectSound.play(true);
@@ -921,28 +950,10 @@ class CharSelectSubState extends MusicBeatSubState
       if (controls.BACK) goBack();
     }
 
-    if (cursorX < -1)
+    if (availableChars.exists(curSelected)
+      && Save.instance.charactersSeen.contains(availableChars[curSelected] ?? Constants.DEFAULT_CHARACTER))
     {
-      cursorX = 1;
-    }
-    if (cursorX > 1)
-    {
-      cursorX = -1;
-    }
-    if (cursorY < -1)
-    {
-      cursorY = 1;
-    }
-    if (cursorY > 1)
-    {
-      cursorY = -1;
-    }
-
-    if (availableChars.exists(getCurrentSelected())
-      && PlayerRegistry.instance.isCharacterSeen(availableChars[getCurrentSelected()] ?? Constants.DEFAULT_CHARACTER))
-    {
-      var charId = availableChars.get(getCurrentSelected());
-      if (charId != null) curChar = charId;
+      curChar = availableChars.get(curSelected) ?? Constants.DEFAULT_CHARACTER;
 
       if (allowInput && pressedSelect && (controls.BACK #if FEATURE_TOUCH_CONTROLS || (mobileDeny && TouchUtil.justReleased) #end))
       {
@@ -1042,15 +1053,28 @@ class CharSelectSubState extends MusicBeatSubState
 
     updateLockAnims();
 
-    if (autoFollow == true)
+    var curPage:Int = Math.floor(curSelected / SLOTS_PER_PAGE);
+    grpIcons.y = MathUtil.smoothLerpPrecision(grpIcons.y, 120 - curPage * grpYSpread * 3, elapsed, SLOT_LERP_VALUE);
+
+    // Update icon visibility and mobile hitboxes based on the current page.
+    for (index => member in grpIcons.members)
     {
-      camFollow.screenCenter();
-      camFollow.x += cursorX * 10;
-      camFollow.y += cursorY * 10;
+      var memberPage:Int = Math.floor(index / SLOTS_PER_PAGE);
+      member.alpha = MathUtil.smoothLerpPrecision(member.alpha, (memberPage == curPage ? 1 : 0), elapsed, SLOT_LERP_VALUE);
     }
 
-    cursorLocIntended.x = (cursorFactor * cursorX) + (FlxG.width / 2) - cursor.width / 2;
-    cursorLocIntended.y = (cursorFactor * cursorY) + (FlxG.height / 2) - cursor.height / 2;
+    var pageRow:Int = ((curSelected % SLOTS_PER_PAGE) % SLOTS_PER_ROW) - 1;
+    var pageColumn:Int = Math.floor((curSelected % SLOTS_PER_PAGE) / SLOTS_PER_ROW) - 1;
+
+    if (autoFollow)
+    {
+      camFollow.screenCenter();
+      camFollow.x += pageRow * 10;
+      camFollow.y += pageColumn * 10;
+    }
+
+    cursorLocIntended.x = (cursorFactor * pageRow) + (FlxG.width / 2) - cursor.width / 2;
+    cursorLocIntended.y = (cursorFactor * pageColumn) + (FlxG.height / 2) - cursor.height / 2;
 
     cursorLocIntended.x += cursorOffsetX;
     cursorLocIntended.y += cursorOffsetY;
@@ -1146,25 +1170,21 @@ class CharSelectSubState extends MusicBeatSubState
 
       cursorDenied.visible = false;
 
-      if (spamUp)
+      if (spamUp || spamDown)
       {
-        cursorY -= 1;
-        holdTmrUp = 0;
+        var column:Int = curSelected % SLOTS_PER_ROW;
+        curSelected = FlxMath.wrap(curSelected + SLOTS_PER_ROW * (spamUp ? -1 : 1), column, totalSlots + column - 1);
+
+        if (spamUp) holdTmrUp = 0;
+        else if (spamDown) holdTmrDown = 0;
       }
-      if (spamDown)
+      if (spamLeft || spamRight)
       {
-        cursorY += 1;
-        holdTmrDown = 0;
-      }
-      if (spamLeft)
-      {
-        cursorX -= 1;
-        holdTmrLeft = 0;
-      }
-      if (spamRight)
-      {
-        cursorX += 1;
-        holdTmrRight = 0;
+        var row:Int = Math.floor(curSelected / SLOTS_PER_ROW);
+        curSelected = FlxMath.wrap(curSelected + (spamLeft ? -1 : 1), row * SLOTS_PER_ROW, (row + 1) * SLOTS_PER_ROW - 1);
+
+        if (spamLeft) holdTmrLeft = 0;
+        else if (spamRight) holdTmrRight = 0;
       }
     }
   }
@@ -1177,7 +1197,7 @@ class CharSelectSubState extends MusicBeatSubState
       {
         case 1:
           var lock:Lock = cast member;
-          if (index == getCurrentSelected())
+          if (index == curSelected)
           {
             switch (lock.getCurrentAnimation())
             {
@@ -1194,7 +1214,7 @@ class CharSelectSubState extends MusicBeatSubState
         case 0:
           var memb:PixelatedIcon = cast member;
 
-          if (index == getCurrentSelected())
+          if (index == curSelected)
           {
             // memb.pixels = memb.withDropShadow.clone();
 
@@ -1234,33 +1254,6 @@ class CharSelectSubState extends MusicBeatSubState
           }
       }
     }
-  }
-
-  function getCurrentSelected():Int
-  {
-    var tempX:Int = cursorX + 1;
-    var tempY:Int = cursorY + 1;
-    var gridPosition:Int = tempX + tempY * 3;
-    return gridPosition;
-  }
-
-  // Moved this code into a function because is now used twice
-  function setCursorPosition(index:Int)
-  {
-    var copy = 3;
-    var yThing = -1;
-
-    while ((index + 1) > copy)
-    {
-      yThing++;
-      copy += 3;
-    }
-
-    var xThing = (copy - index - 2) * -1;
-
-    // Look, I'd write better code but I had better aneurysms, my bad - Cheems
-    cursorY = yThing;
-    cursorX = xThing;
   }
 
   function set_curChar(value:String):String
