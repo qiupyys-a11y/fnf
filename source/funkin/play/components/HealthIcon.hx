@@ -53,6 +53,12 @@ class HealthIcon extends FunkinSprite
   public var size:FlxPoint;
 
   /**
+   * Enable the "bop" animation or not.
+   * Defaults to true.
+   */
+  public var bopEnabled:Bool = true;
+
+  /**
    * Apply the "bop" animation once every X steps.
    * Defaults to once per beat.
    */
@@ -190,6 +196,7 @@ class HealthIcon extends FunkinSprite
 
       loadCharacter(characterId);
 
+      this.bopEnabled = true;
       this.size.set(1.0, 1.0);
       this.iconOffset.set();
       this.flipX = false;
@@ -202,6 +209,7 @@ class HealthIcon extends FunkinSprite
 
       loadCharacter(characterId);
 
+      this.bopEnabled = data.bopEnabled ?? true;
       this.size.set(data.scale ?? 1.0, data.scale ?? 1.0);
       if (data.offsets != null && data.offsets.length == 2)
       {
@@ -294,7 +302,7 @@ class HealthIcon extends FunkinSprite
   public function onStepHit(curStep:Int):Void
   {
     // Make the icons bop.
-    if (bopEvery != 0 && curStep % bopEvery == 0 && isLegacyStyle)
+    if (bopEvery != 0 && curStep % bopEvery == 0 && bopEnabled)
     {
       bopTween?.cancel();
       setGraphicSize(Std.int(this.width + (HEALTH_ICON_SIZE * this.size.x * BOP_SCALE)), 0);

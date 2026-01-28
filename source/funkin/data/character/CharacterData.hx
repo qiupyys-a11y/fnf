@@ -456,6 +456,7 @@ class CharacterDataParser
   public static final DEFAULT_LOOP:Bool = false;
   public static final DEFAULT_NAME:String = 'Untitled Character';
   public static final DEFAULT_OFFSETS:Array<Float> = [0, 0];
+  public static final DEFAULT_HEALTHICON_BOPENABLED:Bool = true;
   public static final DEFAULT_HEALTHICON_OFFSETS:Array<Int> = [0, 25];
   public static final DEFAULT_RENDERTYPE:CharacterRenderType = CharacterRenderType.Sparrow;
   public static final DEFAULT_SCALE:Float = 1;
@@ -532,6 +533,7 @@ class CharacterDataParser
         {
           id: null,
           scale: null,
+          bopEnabled: null,
           flipX: null,
           isPixel: null,
           offsets: null
@@ -546,6 +548,11 @@ class CharacterDataParser
     if (input.healthIcon.scale == null)
     {
       input.healthIcon.scale = DEFAULT_SCALE;
+    }
+
+    if (input.healthIcon.bopEnabled == null)
+    {
+      input.healthIcon.bopEnabled = DEFAULT_HEALTHICON_BOPENABLED;
     }
 
     if (input.healthIcon.flipX == null)
@@ -842,6 +849,12 @@ typedef HealthIconData =
    * @default false
    */
   var flipX:Null<Bool>;
+
+  /**
+   * Whether to bop the icon or not.
+   * @default true
+   */
+  var bopEnabled:Null<Bool>;
 
   /**
    * Multiply scale by 6 and disable antialiasing
