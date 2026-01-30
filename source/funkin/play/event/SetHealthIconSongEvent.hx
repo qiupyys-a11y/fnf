@@ -17,6 +17,7 @@ import funkin.data.song.SongData.SongEventData;
  *
  * // Optional params:
  *     "scale": 1.0,
+ *     "bopEnabled": true,
  *     "flipX": false,
  *     "isPixel": false,
  *     "offsetX": 0.0,
@@ -36,6 +37,7 @@ class SetHealthIconSongEvent extends SongEvent
   }
 
   static final DEFAULT_CHAR:Int = 0;
+  static final DEFAULT_BOPENABLED:Bool = true;
   static final DEFAULT_SCALE:Float = 1.0;
   static final DEFAULT_FLIPX:Bool = false;
   static final DEFAULT_ISPIXEL:Bool = false;
@@ -56,6 +58,7 @@ class SetHealthIconSongEvent extends SongEvent
     var healthIconData:HealthIconData =
       {
         id: data.value.id ?? Constants.DEFAULT_HEALTH_ICON,
+        bopEnabled: data.value.bopEnabled ?? DEFAULT_BOPENABLED,
         scale: data.value.scale ?? DEFAULT_SCALE,
         flipX: data.value.flipX ?? DEFAULT_FLIPX,
         isPixel: data.value.isPixel ?? DEFAULT_ISPIXEL,
@@ -101,6 +104,12 @@ class SetHealthIconSongEvent extends SongEvent
         title: 'Health Icon ID',
         defaultValue: Constants.DEFAULT_HEALTH_ICON,
         type: SongEventFieldType.STRING,
+      },
+      {
+        name: 'bopEnabled',
+        title: 'Bop Enabled',
+        defaultValue: DEFAULT_BOPENABLED,
+        type: SongEventFieldType.BOOL,
       },
       {
         name: 'scale',
