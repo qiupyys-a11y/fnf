@@ -16,6 +16,7 @@ import funkin.data.song.SongRegistry;
 import funkin.ui.freeplay.FreeplayState;
 import funkin.graphics.FunkinSprite;
 import funkin.play.cutscene.VideoCutscene;
+import funkin.play.song.Song;
 import funkin.ui.AtlasText;
 import flixel.util.FlxTimer;
 import funkin.ui.MusicBeatSubState;
@@ -47,6 +48,7 @@ typedef PauseSubStateParams =
 /**
  * The menu displayed when the Play State is paused.
  */
+@:nullSafety
 class PauseSubState extends MusicBeatSubState
 {
   // ===============
@@ -144,7 +146,7 @@ class PauseSubState extends MusicBeatSubState
   /**
    * The entries currently displayed in the pause menu.
    */
-  var currentMenuEntries:Array<PauseMenuEntry>;
+  var currentMenuEntries:Array<PauseMenuEntry> = [];
 
   /**
    * The index of `currentMenuEntries` that is currently selected.
@@ -195,28 +197,28 @@ class PauseSubState extends MusicBeatSubState
   /**
    * A text object that displays the current practice mode status.
    */
-  var metadataPractice:FlxText;
+  var metadataPractice:FlxText = new FlxText();
 
   /**
    * A text object that displays the current death count.
    */
-  var metadataDeaths:FlxText;
+  var metadataDeaths:FlxText = new FlxText();
 
   /**
    * A text object which displays the current song's artist.
    * Fades to the charter after a period before fading back.
    */
-  var metadataArtist:FlxText;
+  var metadataArtist:FlxText = new FlxText();
 
   /**
    * A text object that displays the current global offset.
    */
-  var offsetText:FlxText;
+  var offsetText:FlxText = new FlxText();
 
   /**
    * A text object that displays information about the current global offset.
    */
-  var offsetTextInfo:FlxText;
+  var offsetTextInfo:FlxText = new FlxText();
 
   /**
    * The actual text objects for the menu entries.
@@ -226,12 +228,12 @@ class PauseSubState extends MusicBeatSubState
   /**
    * Callback that gets called once substate gets open.
    */
-  var onPause:Void->Void;
+  var onPause:Null<Void->Void>;
 
   // ===============
   // Audio Variables
   // ===============
-  var pauseMusic:FunkinSound;
+  var pauseMusic:Null<FunkinSound>;
 
   // ===============
   // Constructor
@@ -243,6 +245,9 @@ class PauseSubState extends MusicBeatSubState
     this.currentMode = params?.mode ?? Standard;
     this.lostFocus = params?.lostFocus ?? false;
     this.onPause = onPause;
+    background = new FunkinSprite(0, 0);
+    metadata = new FlxTypedSpriteGroup<FlxText>();
+    menuEntryText = new FlxTypedSpriteGroup<AtlasText>();
   }
 
   // ===============
@@ -273,6 +278,9 @@ class PauseSubState extends MusicBeatSubState
 
     buildMetadata();
 
+    menuEntryText.scrollFactor.set(0, 0);
+    add(menuEntryText);
+
     regenerateMenu();
 
     transitionIn();
@@ -300,13 +308,13 @@ class PauseSubState extends MusicBeatSubState
     // extension.admob.Admob.onEvent.remove(onBannerEvent);
     // #end
     super.destroy();
-    charterFadeTween.cancel();
+    charterFadeTween?.cancel();
     charterFadeTween = null;
-    dataFadeTimer.cancel();
+    dataFadeTimer?.cancel();
     dataFadeTimer = null;
-    hapticTimer.cancel();
+    hapticTimer?.cancel();
     hapticTimer = null;
-    pauseMusic.stop();
+    pauseMusic?.stop();
     onPause = null;
   }
 
@@ -356,6 +364,7 @@ class PauseSubState extends MusicBeatSubState
     if (pauseMusic == null)
     {
       FlxG.log.warn('Could not play pause music: ${pauseMusicPath} does not exist!');
+      return;
     }
 
     // Start playing at a random point in the song.
@@ -387,7 +396,6 @@ class PauseSubState extends MusicBeatSubState
   function buildBackground():Void
   {
     // Using state.bgColor causes bugs!
-    background = new FunkinSprite(0, 0);
     background.makeSolidColor(camera.width, camera.height, FlxColor.BLACK);
     background.alpha = 0.0;
     background.scrollFactor.set(0, 0);
@@ -423,7 +431,6 @@ class PauseSubState extends MusicBeatSubState
    */
   function buildMetadata():Void
   {
-    metadata = new FlxTypedSpriteGroup<FlxText>();
     metadata.scrollFactor.set(0, 0);
     add(metadata);
 
@@ -431,27 +438,21 @@ class PauseSubState extends MusicBeatSubState
       #if mobile (PlayState.instance?.isPracticeMode ?? false) ? camera.height - 185 : camera.height - 155 #else 15 #end,
       camera.width - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x), 'Song Name');
     metadataSong.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
-    if (PlayState.instance?.currentChart != null)
-    {
-      metadataSong.text = '${PlayState.instance.currentChart.songName}';
-    }
+    metadataSong.text = '${PlayState.instance?.currentChart?.songName ?? 'Unknown'}';
     metadataSong.scrollFactor.set(0, 0);
     metadata.add(metadataSong);
 
     metadataArtist = new FlxText(20, metadataSong.y + 32, camera.width - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x),
       'Artist: ${Constants.DEFAULT_ARTIST}');
     metadataArtist.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
-    if (PlayState.instance?.currentChart != null)
-    {
-      metadataArtist.text = 'Artist: ${PlayState.instance.currentChart.songArtist}';
-    }
+    metadataArtist.text = 'Artist: ${PlayState.instance?.currentChart?.songArtist ?? 'Unknown'}';
     metadataArtist.scrollFactor.set(0, 0);
     metadata.add(metadataArtist);
 
     var metadataDifficulty:FlxText = new FlxText(20, metadataArtist.y + 32, camera.width - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x),
       'Difficulty: ');
     metadataDifficulty.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
-    if (PlayState.instance?.currentDifficulty != null)
+    if (PlayState.instance != null && PlayState.instance.currentDifficulty != null)
     {
       metadataDifficulty.text += PlayState.instance.currentDifficulty.replace('-', ' ').toTitleCase();
     }
@@ -511,7 +512,7 @@ class PauseSubState extends MusicBeatSubState
         onComplete: (_) -> {
           if (PlayState.instance?.currentChart != null)
           {
-            metadataArtist.text = 'Charter: ${PlayState.instance.currentChart.charter ?? 'Unknown'}';
+            metadataArtist.text = 'Charter: ${PlayState.instance?.currentChart?.charter ?? 'Unknown'}';
           }
           else
           {
@@ -538,7 +539,7 @@ class PauseSubState extends MusicBeatSubState
         onComplete: (_) -> {
           if (PlayState.instance?.currentChart != null)
           {
-            metadataArtist.text = 'Artist: ${PlayState.instance.currentChart.songArtist}';
+            metadataArtist.text = 'Artist: ${PlayState.instance?.currentChart?.songArtist ?? 'Unknown'}';
           }
           else
           {
@@ -556,8 +557,8 @@ class PauseSubState extends MusicBeatSubState
       });
   }
 
-  var dataFadeTimer = new FlxTimer();
-  var hapticTimer = new FlxTimer();
+  var dataFadeTimer:Null<FlxTimer> = new FlxTimer();
+  var hapticTimer:Null<FlxTimer> = new FlxTimer();
 
   /**
    * Perform additional animations to transition the pause menu in when it is first displayed.
@@ -575,11 +576,11 @@ class PauseSubState extends MusicBeatSubState
     FlxTween.tween(pauseCircle.scale, {x: 0.84 * 0.8, y: 0.8 * 0.8}, 0.4, {ease: FlxEase.backInOut});
     FlxTween.tween(pauseCircle, {alpha: 0}, 0.6, {ease: FlxEase.quartOut});
 
-    hapticTimer.start(0.2, function(_) {
+    hapticTimer?.start(0.2, function(_) {
       HapticUtil.vibrate(0, 0.01, 0.5);
     });
 
-    dataFadeTimer.start(0.3, function(_) {
+    dataFadeTimer?.start(0.3, function(_) {
       transitionMetadataIn();
       FlxTween.tween(pauseButton, {alpha: 0}, 0.6, {ease: FlxEase.quartOut});
     });
@@ -765,7 +766,13 @@ class PauseSubState extends MusicBeatSubState
       var isCurrent:Bool = entryIndex == currentEntry;
 
       var entry:PauseMenuEntry = currentMenuEntries[entryIndex];
-      var text:AtlasText = entry.sprite;
+      var text:Null<AtlasText> = entry.sprite;
+
+      if (text == null)
+      {
+        FlxG.log.warn('WARN: Pause menu entry ${entry.text} does not have a sprite');
+        return;
+      }
 
       // Set the transparency.
       text.alpha = isCurrent ? 1.0 : 0.6;
@@ -834,9 +841,9 @@ class PauseSubState extends MusicBeatSubState
       case PauseMode.Difficulty:
         // Prepend the difficulties.
         var entries:Array<PauseMenuEntry> = [];
-        if (PlayState.instance.currentChart != null)
+        if (PlayState.instance != null && PlayState.instance.currentChart != null)
         {
-          var difficultiesInVariation = PlayState.instance.currentSong.listDifficulties(PlayState.instance.currentChart.variation, true);
+          var difficultiesInVariation = PlayState.instance.currentSong.listDifficulties(PlayState.instance.currentChart?.variation, true);
           trace('DIFFICULTIES: ${difficultiesInVariation}');
           for (difficulty in difficultiesInVariation)
           {
@@ -855,16 +862,9 @@ class PauseSubState extends MusicBeatSubState
 
   /**
    * Clear the `menuEntryText` group and render the current menu entries to it.
-   * We first create the `menuEntryText` group if it doesn't already exist.
    */
   function clearAndAddMenuEntries():Void
   {
-    if (menuEntryText == null)
-    {
-      menuEntryText = new FlxTypedSpriteGroup<AtlasText>();
-      menuEntryText.scrollFactor.set(0, 0);
-      add(menuEntryText);
-    }
     menuEntryText.clear();
 
     // Render out the entries depending on the mode.
@@ -891,6 +891,7 @@ class PauseSubState extends MusicBeatSubState
         text.alpha = 0;
         for (letter in text)
         {
+          if (letter == null) continue;
           letter.width *= 1.2;
           letter.height *= 1.4;
         }
@@ -906,6 +907,7 @@ class PauseSubState extends MusicBeatSubState
         text.alpha = 0;
         for (letter in text)
         {
+          if (letter == null) continue;
           letter.width *= 2;
           letter.height *= 2;
         }
@@ -993,8 +995,17 @@ class PauseSubState extends MusicBeatSubState
    */
   static function changeDifficulty(state:PauseSubState, difficulty:String):Void
   {
-    PlayState.instance.currentSong = SongRegistry.instance.fetchEntry(PlayState.instance.currentSong.id.toLowerCase(),
-      {variation: PlayState.instance.currentChart.variation});
+    if (PlayState.instance == null || PlayState.instance.currentSong == null) return;
+
+    var currentSongNullable:Null<Song> = SongRegistry.instance.fetchEntry(PlayState.instance.currentSong.id.toLowerCase(),
+      {variation: PlayState.instance.currentChart?.variation});
+    if (currentSongNullable == null)
+    {
+      FlxG.log.warn('WARN: could not find current PlayState song');
+      return;
+    }
+
+    PlayState.instance.currentSong = currentSongNullable;
 
     // Reset campaign score when changing difficulty
     // So if you switch difficulty on the last song of a week you get a really low overall score.
@@ -1043,6 +1054,8 @@ class PauseSubState extends MusicBeatSubState
    */
   static function restartPlayState(state:PauseSubState):Void
   {
+    if (PlayState.instance == null) return;
+
     PlayState.instance.needsReset = true;
 
     #if FEATURE_MOBILE_ADVERTISEMENTS
@@ -1117,7 +1130,7 @@ class PauseSubState extends MusicBeatSubState
    */
   static function restartConversation(state:PauseSubState):Void
   {
-    if (PlayState.instance?.currentConversation == null) return;
+    if (PlayState.instance == null || PlayState.instance.currentConversation == null) return;
 
     PlayState.instance.currentConversation.resetConversation();
     #if FEATURE_MOBILE_ADVERTISEMENTS
@@ -1132,7 +1145,7 @@ class PauseSubState extends MusicBeatSubState
    */
   static function skipConversation(state:PauseSubState):Void
   {
-    if (PlayState.instance?.currentConversation == null) return;
+    if (PlayState.instance == null || PlayState.instance.currentConversation == null) return;
 
     PlayState.instance.currentConversation.skipConversation();
     #if FEATURE_MOBILE_ADVERTISEMENTS
@@ -1149,7 +1162,7 @@ class PauseSubState extends MusicBeatSubState
   {
     state.allowInput = false;
 
-    PlayState.instance.deathCounter = 0;
+    if (PlayState.instance != null) PlayState.instance.deathCounter = 0;
 
     FlxTransitionableState.skipNextTransIn = true;
     FlxTransitionableState.skipNextTransOut = true;
@@ -1163,11 +1176,11 @@ class PauseSubState extends MusicBeatSubState
       PlayStatePlaylist.reset();
     }
 
-    var stickerPackId:Null<String> = PlayState.instance.currentChart.stickerPack;
+    var stickerPackId:Null<String> = PlayState.instance?.currentChart?.stickerPack;
 
     if (stickerPackId == null)
     {
-      var playerCharacterId = PlayerRegistry.instance.getCharacterOwnerId(PlayState.instance.currentChart.characters.player);
+      var playerCharacterId = PlayerRegistry.instance.getCharacterOwnerId(PlayState.instance?.currentChart?.characters?.player);
       var playerCharacter = PlayerRegistry.instance.fetchEntry(playerCharacterId ?? Constants.DEFAULT_CHARACTER);
 
       if (playerCharacter != null)
