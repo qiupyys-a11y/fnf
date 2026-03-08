@@ -22,6 +22,7 @@ class UndoRedoHandler
 
         for (char in state.getCharacters())
         {
+          if (char == null) continue;
           if (char.characterType == type) state.selectedChar = char;
         }
 
@@ -135,11 +136,10 @@ class UndoRedoHandler
         finalAction.data = {ID: state.selectedSprite.ID}
 
       case OBJECT_DELETED:
-        finalAction.data =
-          {
-            ID: state.selectedSprite.ID,
-            data: state.selectedSprite.toData(true)
-          }
+        finalAction.data = {
+          ID: state.selectedSprite.ID,
+          data: state.selectedSprite.toData(true)
+        }
 
       case OBJECT_ROTATED:
         finalAction.data = {ID: state.selectedSprite.ID, angle: state.selectedSprite.angle}

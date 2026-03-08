@@ -23,7 +23,7 @@ import thx.semver.Version as SemverVersion;
 @:access(funkin.ui.debug.charting.ChartEditorState)
 class ChartEditorImportExportHandler
 {
-  public static final BACKUPS_PATH:String = './backups/';
+  public static final BACKUPS_PATH:String = './backups/charts/';
 
   /**
    * Fetch's a song's existing chart and audio and loads it, replacing the current song.
@@ -90,6 +90,14 @@ class ChartEditorImportExportHandler
         for (voice in opponentVoiceList)
         {
           state.loadVocalsFromAsset(voice, diff.characters.opponent, instId);
+        }
+
+        if (playerVoiceList.length == 0 && opponentVoiceList.length == 0) // Legacy support...
+        {
+          var suffix:String = (instId != null && instId != '' && instId != 'default') ? '-$instId' : '';
+          state.loadVocalsFromAsset(Paths.voices(diff.song.id, suffix), diff.characters.player, instId);
+          state.audioVocalTrackGroup.legacyVoiceSystem = true;
+          state.audioVocalTrackGroup.legacyVoiceUsesPlayer = true;
         }
 
         // Set the difficulty of the song if one was passed in the params, and it isn't the default
@@ -168,7 +176,8 @@ class ChartEditorImportExportHandler
         affectedDiffs.sort(SortUtil.defaultsThenAlphabetically.bind(['Easy', 'Normal', 'Hard', 'Erect', 'Nightmare']));
 
         // Delay it so it doesn't overlap other notifications
-        flixel.util.FlxTimer.wait(delay, () -> {
+        flixel.util.FlxTimer.wait(delay, () ->
+        {
           state.warning('Stacked Notes Detected',
             'Found $stackedNotesCount stacked note(s) in \'${variation.toTitleCase()}\' variation, ' +
             'on ${affectedDiffs.joinPlural()} difficult${affectedDiffs.length > 1 ? 'ies' : 'y'}.');
@@ -358,7 +367,8 @@ class ChartEditorImportExportHandler
 
     var files:Array<String> = sys.FileSystem.readDirectory(BACKUPS_PATH);
     // Filter to only the backups for the chart editor
-    files = files.filter((file:String) -> {
+    files = files.filter((file:String) ->
+    {
       return file.endsWith(Constants.EXT_CHART);
     });
     if (files.length == 0) return null; // No backups.
@@ -366,7 +376,8 @@ class ChartEditorImportExportHandler
 
     // Get the stats for each file so we can compare timestamps.
     // Sort the list of files by their timestamp (newest first)
-    files.sort((a:String, b:String) -> {
+    files.sort((a:String, b:String) ->
+    {
       var aStat:sys.FileStat = sys.FileSystem.stat(haxe.io.Path.join([BACKUPS_PATH, a]));
       var bStat:sys.FileStat = sys.FileSystem.stat(haxe.io.Path.join([BACKUPS_PATH, b]));
       return aStat.mtime.getTime() < bStat.mtime.getTime() ? 1 : -1;
@@ -481,10 +492,7 @@ class ChartEditorImportExportHandler
         // Force writing to a generic path (autosave or crash recovery)
         targetMode = Skip;
         if (state.currentSongId == '') state.currentSongName = 'New Chart'; // Hopefully no one notices this silliness
-        targetPath = Path.join([
-          BACKUPS_PATH,
-          'chart-editor-${state.currentSongId}-${DateUtil.generateTimestamp()}.${Constants.EXT_CHART}'
-        ]);
+        targetPath = Path.join([BACKUPS_PATH, 'chart-editor-${state.currentSongId}-${DateUtil.generateTimestamp()}.${Constants.EXT_CHART}']);
         // We have to force write because the program will die before the save dialog is closed.
         trace('Force exporting to $targetPath...');
         try
@@ -520,10 +528,11 @@ class ChartEditorImportExportHandler
     else
     {
       // Prompt and save.
-      var onSave:Array<String>->Void = function(paths:Array<String>) {
+      var onSave:Array<String>->Void = function(paths:Array<String>)
+      {
         if (paths.length != 1)
         {
-          trace('[WARN] Could not get save path.');
+          trace(' WARNING '.warning() + ' Could not get save path.');
           state.applyWindowTitle();
         }
         else
@@ -535,7 +544,8 @@ class ChartEditorImportExportHandler
         }
       };
 
-      var onCancel:Void->Void = function() {
+      var onCancel:Void->Void = function()
+      {
         trace('Export cancelled.');
         if (onCancelCb != null) onCancelCb();
       };
@@ -546,7 +556,9 @@ class ChartEditorImportExportHandler
         FileUtil.saveChartAsFNFC(zipEntries, onSave, onCancel, '${state.currentSongId}.${Constants.EXT_CHART}');
         state.saveDataDirty = false;
       }
-      catch (e) {}
+      catch (e)
+      {
+      }
     }
   }
 }

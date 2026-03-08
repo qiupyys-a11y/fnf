@@ -87,7 +87,7 @@ class DebugMenuSubState extends MusicBeatSubState
   {
     super.update(elapsed);
 
-    if (controls.BACK)
+    if (controls.BACK_P)
     {
       FunkinSound.playOnce(Paths.sound('cancelMenu'));
       exitDebugMenu();
@@ -126,7 +126,8 @@ class DebugMenuSubState extends MusicBeatSubState
 
   function testStickers():Void
   {
-    openSubState(new funkin.ui.transition.stickers.StickerSubState({}));
+    openSubState(new funkin.ui.transition.stickers.StickerSubState({
+    }));
     trace('opened stickers');
   }
 

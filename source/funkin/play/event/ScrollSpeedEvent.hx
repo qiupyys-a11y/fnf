@@ -8,7 +8,8 @@ import funkin.data.event.SongEventSchema;
 import funkin.data.event.SongEventSchema.SongEventFieldType;
 
 /**
- * This class represents a handler for scroll speed events.
+ * This class handles song events which change the scroll speed of the chart.
+ * This affects the speed at which the notes move towards the strums.
  *
  * Example: Scroll speed change of both strums from 1x to 1.3x:
  * ```
@@ -28,7 +29,9 @@ class ScrollSpeedEvent extends SongEvent
 {
   public function new()
   {
-    super('ScrollSpeed');
+    super('ScrollSpeed', {
+      processOldEvents: true
+    });
   }
 
   static final DEFAULT_SCROLL:Float = 1;
@@ -76,10 +79,11 @@ class ScrollSpeedEvent extends SongEvent
         PlayState.instance.tweenScrollSpeed(scroll, 0, null, strumlineNames);
       default:
         var durSeconds = Conductor.instance.stepLengthMs * duration / 1000;
-        var easeFunction:Null<Float->Float> = Reflect.field(FlxEase, ease + easeDir);
+        var easeFunctionName = '$ease$easeDir';
+        var easeFunction:Null<Float->Float> = Reflect.field(FlxEase, easeFunctionName);
         if (easeFunction == null)
         {
-          trace('Invalid ease function: $ease');
+          trace('Invalid ease function: $easeFunctionName');
           return;
         }
 
@@ -106,67 +110,45 @@ class ScrollSpeedEvent extends SongEvent
    */
   public override function getEventSchema():SongEventSchema
   {
-    return new SongEventSchema([
-      {
-        name: 'scroll',
-        title: 'Target Value',
-        defaultValue: 1.0,
-        min: 0.1,
-        step: 0.1,
-        type: SongEventFieldType.FLOAT,
-        units: 'x'
-      },
-      {
-        name: 'duration',
-        title: 'Duration',
-        defaultValue: 4.0,
-        min: 0,
-        step: 0.5,
-        type: SongEventFieldType.FLOAT,
-        units: 'steps'
-      },
-      {
-        name: 'ease',
-        title: 'Easing Type',
-        defaultValue: 'linear',
-        type: SongEventFieldType.ENUM,
-        keys: [
-          'Linear' => 'linear',
-          'Instant (Ignores duration)' => 'INSTANT',
-          'Sine' => 'sine',
-          'Quad' => 'quad',
-          'Cube' => 'cube',
-          'Quart' => 'quart',
-          'Quint' => 'quint',
-          'Expo' => 'expo',
-          'Smooth Step' => 'smoothStep',
-          'Smoother Step' => 'smootherStep',
-          'Elastic' => 'elastic',
-          'Back' => 'back',
-          'Bounce' => 'bounce',
-          'Circ ' => 'circ',
-        ]
-      },
-      {
-        name: 'easeDir',
-        title: 'Easing Direction',
-        defaultValue: 'In',
-        type: SongEventFieldType.ENUM,
-        keys: ['In' => 'In', 'Out' => 'Out', 'In/Out' => 'InOut']
-      },
-      {
-        name: 'strumline',
-        title: 'Target Strumline',
-        defaultValue: 'both',
-        type: SongEventFieldType.ENUM,
-        keys: ['Both' => 'both', 'Player' => 'player', 'Opponent' => 'opponent']
-      },
-      {
-        name: 'absolute',
-        title: 'Absolute',
-        defaultValue: false,
-        type: SongEventFieldType.BOOL,
-      }
-    ]);
+    return new SongEventSchema([{
+      name: 'scroll',
+      title: 'Target Value',
+      defaultValue: DEFAULT_SCROLL,
+      min: 0.1,
+      step: 0.1,
+      type: SongEventFieldType.FLOAT,
+      units: 'x'
+    }, {
+      name: 'duration',
+      title: 'Duration',
+      defaultValue: DEFAULT_DURATION,
+      min: 0,
+      step: 0.5,
+      type: SongEventFieldType.FLOAT,
+      units: 'steps'
+    }, {
+      name: 'ease',
+      title: 'Easing Type',
+      defaultValue: SongEvent.DEFAULT_EASE,
+      type: SongEventFieldType.ENUM,
+      keys: ['Linear' => 'linear', 'Instant (Ignores duration)' => 'INSTANT', 'Sine' => 'sine', 'Quad' => 'quad', 'Cube' => 'cube', 'Quart' => 'quart', 'Quint' => 'quint', 'Expo' => 'expo', 'Smooth Step' => 'smoothStep', 'Smoother Step' => 'smootherStep', 'Elastic' => 'elastic', 'Back' => 'back', 'Bounce' => 'bounce', 'Circ ' => 'circ',]
+    }, {
+      name: 'easeDir',
+      title: 'Easing Direction',
+      defaultValue: SongEvent.DEFAULT_EASE_DIR,
+      type: SongEventFieldType.ENUM,
+      keys: ['In' => 'In', 'Out' => 'Out', 'In/Out' => 'InOut']
+    }, {
+      name: 'strumline',
+      title: 'Target Strumline',
+      defaultValue: DEFAULT_STRUMLINE,
+      type: SongEventFieldType.ENUM,
+      keys: ['Both' => 'both', 'Player' => 'player', 'Opponent' => 'opponent']
+    }, {
+      name: 'absolute',
+      title: 'Absolute',
+      defaultValue: DEFAULT_ABSOLUTE,
+      type: SongEventFieldType.BOOL,
+    }]);
   }
 }

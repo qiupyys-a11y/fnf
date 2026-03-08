@@ -21,6 +21,8 @@ import openfl.media.Video;
 import openfl.net.NetStream;
 import funkin.util.WindowUtil;
 
+using funkin.util.AnsiUtil;
+
 /**
  * The main class which initializes HaxeFlixel and starts the game in its initial state.
  */
@@ -60,6 +62,10 @@ class Main extends Sprite
     haxe.Log.trace = funkin.util.logging.AnsiTrace.trace;
     funkin.util.logging.AnsiTrace.traceBF();
 
+    // Get OpenFL to stop complaining so much.
+    // You can remove this line if you want to read debug messages.
+    openfl.utils._internal.Log.level = openfl.utils._internal.Log.LogLevel.INFO;
+
     // Load mods to override assets.
     // TODO: Replace with loadEnabledMods() once the user can configure the mod list.
     funkin.modding.PolymodHandler.loadAllMods();
@@ -80,6 +86,26 @@ class Main extends Sprite
     {
       removeEventListener(Event.ADDED_TO_STAGE, init);
     }
+
+    #if (sys && !mobile)
+    // Force-kill the game to prevent background processing.
+    Lib.current.stage.window.onClose.add(function()
+    {
+      trace(' EXITING '.bold().bg_red() + ' Game is exiting, cleaning up resources...');
+
+      #if hxvlc
+      // Clean up VLC threads to prevent memory leaks.
+      hxvlc.util.Handle.dispose();
+      #end
+
+      #if discord_rpc
+      // Just incase you have `discord_rpc` enabled, dispose of the RPC manager.
+      funkin.util.discord.RichPresenceManager.dispose();
+      #end
+
+      Sys.exit(0);
+    });
+    #end
 
     // Manually crash the game when using a software renderer in order to give a nicer error message.
     var context = stage.window.context.type;
@@ -130,14 +156,15 @@ class Main extends Sprite
 
     #if hxvlc
     // Initialize hxvlc's Handle here so the videos are loading faster.
-    Handle.initAsync(function(success:Bool):Void {
+    Handle.initAsync(function(success:Bool):Void
+    {
       if (success)
       {
-        trace('[HXVLC] LibVLC instance initialized!');
+        trace(' HXVLC '.bold().bg_orange() + ' LibVLC instance initialized!');
       }
       else
       {
-        trace('[HXVLC] LibVLC instance failed to initialize!');
+        trace(' HXVLC '.bold().bg_orange() + ' LibVLC instance failed to initialize!');
       }
     });
     #end
@@ -150,6 +177,10 @@ class Main extends Sprite
     #end
 
     WindowUtil.setVSyncMode(funkin.Preferences.vsyncMode);
+
+    // Force a `FunkinCamera` to be the default camera.
+    // This allows the blend mode shader to work everywhere.
+    untyped FlxG.cameras = new funkin.graphics.FunkinCameraFrontEnd();
 
     var game:FlxGame = new FlxGame(gameWidth, gameHeight, initialState, Preferences.framerate, Preferences.framerate, skipSplash,
       (FlxG.stage.window.fullscreen || Preferences.autoFullscreen));

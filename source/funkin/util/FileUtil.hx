@@ -30,27 +30,23 @@ class FileUtil
   public static final FILE_FILTER_FNFS:FileFilter = new FileFilter("Friday Night Funkin' Stage (.fnfs)", "*.fnfs");
 
   #if FEATURE_HAXEUI
-  public static final FILE_EXTENSION_INFO_FNFC:FileDialogExtensionInfo =
-    {
-      extension: 'fnfc',
-      label: 'Friday Night Funkin\' Chart',
-    };
-  public static final FILE_EXTENSION_INFO_ZIP:FileDialogExtensionInfo =
-    {
-      extension: 'zip',
-      label: 'ZIP Archive',
-    };
-  public static final FILE_EXTENSION_INFO_PNG:FileDialogExtensionInfo =
-    {
-      extension: 'png',
-      label: 'PNG Image',
-    };
+  public static final FILE_EXTENSION_INFO_FNFC:FileDialogExtensionInfo = {
+    extension: 'fnfc',
+    label: 'Friday Night Funkin\' Chart',
+  };
+  public static final FILE_EXTENSION_INFO_ZIP:FileDialogExtensionInfo = {
+    extension: 'zip',
+    label: 'ZIP Archive',
+  };
+  public static final FILE_EXTENSION_INFO_PNG:FileDialogExtensionInfo = {
+    extension: 'png',
+    label: 'PNG Image',
+  };
 
-  public static final FILE_EXTENSION_INFO_FNFS:FileDialogExtensionInfo =
-    {
-      extension: 'fnfs',
-      label: 'Friday Night Funkin\' Stage',
-    };
+  public static final FILE_EXTENSION_INFO_FNFS:FileDialogExtensionInfo = {
+    extension: 'fnfs',
+    label: 'Friday Night Funkin\' Stage',
+  };
   #end
 
   /**
@@ -58,32 +54,15 @@ class FileUtil
    */
   public static var PROTECTED_PATHS(get, never):Array<String>;
 
-  public static function get_PROTECTED_PATHS():Array<String>
+  static function get_PROTECTED_PATHS():Array<String>
   {
-    final protected:Array<String> = [
-      '',
-      '.',
-      'assets',
-      'assets/*',
-      'backups',
-      'backups/*',
-      'manifest',
-      'manifest/*',
-      'plugins',
-      'plugins/*',
-      'Funkin.exe',
-      'Funkin',
-      'icon.ico',
-      'libvlc.dll',
-      'libvlccore.dll',
-      'lime.ndll',
-      'scores.json'
-    ];
+    final protected:Array<String> = ['', '.', 'assets', 'assets/*', 'backups', 'backups/*', 'manifest', 'manifest/*', 'plugins', 'plugins/*', 'Funkin.exe', 'Funkin', 'icon.ico', 'libvlc.dll', 'libvlccore.dll', 'lime.ndll', 'scores.json'];
 
     #if sys
     for (i in 0...protected.length)
     {
-      protected[i] = sys.FileSystem.fullPath(Path.join([gameDirectory, protected[i]]));
+      // On Linux 'fullPath' just makes most of these null which actually just makes the paths unprotected
+      protected[i] = #if !linux sys.FileSystem.fullPath #end (Path.join([gameDirectory, protected[i]]));
     }
     #end
 
@@ -123,7 +102,8 @@ class FileUtil
   public static function browseForBinaryFile(dialogTitle:String, ?typeFilter:Array<FileDialogExtensionInfo>, onSelect:(SelectedFileInfo) -> Void,
       ?onCancel:() -> Void)
   {
-    var onComplete = function(button, selectedFiles) {
+    var onComplete = function(button, selectedFiles)
+    {
       if (button == DialogButton.OK && selectedFiles.length > 0)
       {
         onSelect(selectedFiles[0]);
@@ -134,14 +114,13 @@ class FileUtil
       }
     };
 
-    Dialogs.openFile(onComplete,
-      {
-        readContents: true,
-        readAsBinary: true, // Binary
-        multiple: false,
-        extensions: typeFilter ?? new Array<FileDialogExtensionInfo>(),
-        title: dialogTitle,
-      });
+    Dialogs.openFile(onComplete, {
+      readContents: true,
+      readAsBinary: true, // Binary
+      multiple: false,
+      extensions: typeFilter ?? new Array<FileDialogExtensionInfo>(),
+      title: dialogTitle,
+    });
   }
 
   /**
@@ -156,7 +135,8 @@ class FileUtil
   public static function browseForTextFile(dialogTitle:String, ?typeFilter:Array<FileDialogExtensionInfo>, onSelect:(SelectedFileInfo) -> Void,
       ?onCancel:() -> Void):Void
   {
-    var onComplete = function(button, selectedFiles) {
+    var onComplete = function(button, selectedFiles)
+    {
       if (button == DialogButton.OK && selectedFiles.length > 0)
       {
         onSelect(selectedFiles[0]);
@@ -167,14 +147,13 @@ class FileUtil
       }
     };
 
-    Dialogs.openFile(onComplete,
-      {
-        readContents: true,
-        readAsBinary: false, // Text
-        multiple: false,
-        extensions: typeFilter ?? new Array<FileDialogExtensionInfo>(),
-        title: dialogTitle,
-      });
+    Dialogs.openFile(onComplete, {
+      readContents: true,
+      readAsBinary: false, // Text
+      multiple: false,
+      extensions: typeFilter ?? new Array<FileDialogExtensionInfo>(),
+      title: dialogTitle,
+    });
   }
   #end
 
@@ -345,7 +324,8 @@ class FileUtil
   {
     #if desktop
     // Prompt the user for a directory, then write all of the files to there.
-    var onSelectDir:(String) -> Void = function(targetPath:String):Void {
+    var onSelectDir:(String) -> Void = function(targetPath:String):Void
+    {
       var paths:Array<String> = new Array<String>();
       for (resource in resources)
       {
@@ -418,7 +398,8 @@ class FileUtil
   {
     // Create a ZIP file.
     var zipBytes:Bytes = createZIPFromEntries(resources);
-    var onSave:(String) -> Void = function(path:String) {
+    var onSave:(String) -> Void = function(path:String)
+    {
       trace('Saved ${resources.length} files to ZIP at "$path"');
 
       if (onSave != null)
@@ -440,7 +421,8 @@ class FileUtil
   {
     // Create a ZIP file.
     var zipBytes:Bytes = createZIPFromEntries(resources);
-    var onSave:(String) -> Void = function(path:String) {
+    var onSave:(String) -> Void = function(path:String)
+    {
       trace('Saved FNFC file to "$path"');
 
       if (onSave != null)
@@ -513,11 +495,13 @@ class FileUtil
   public static function browseFileReference(callback:(FileReference) -> Void):Void
   {
     var file = new FileReference();
-    file.addEventListener(Event.SELECT, function(e) {
+    file.addEventListener(Event.SELECT, function(e)
+    {
       var selectedFileRef:FileReference = e.target;
       trace('Selected file: ' + selectedFileRef.name);
 
-      selectedFileRef.addEventListener(Event.COMPLETE, function(e) {
+      selectedFileRef.addEventListener(Event.COMPLETE, function(e)
+      {
         var loadedFileRef:FileReference = e.target;
         trace('Loaded file: ' + loadedFileRef.name);
 
@@ -537,17 +521,20 @@ class FileUtil
   {
     var file = new FileReference();
 
-    file.addEventListener(Event.COMPLETE, function(e:Event) {
+    file.addEventListener(Event.COMPLETE, function(e:Event)
+    {
       trace('Successfully wrote file: "$path"');
       callback("success");
     });
 
-    file.addEventListener(Event.CANCEL, function(e:Event) {
+    file.addEventListener(Event.CANCEL, function(e:Event)
+    {
       trace('Cancelled writing file: "$path"');
       callback("info");
     });
 
-    file.addEventListener(IOErrorEvent.IO_ERROR, function(e:IOErrorEvent) {
+    file.addEventListener(IOErrorEvent.IO_ERROR, function(e:IOErrorEvent)
+    {
       trace('IO error writing file: "$path"');
       callback("error");
     });
@@ -1184,8 +1171,10 @@ class FileUtil
     if (exitCode == 0) return;
     var fileManagers:Array<String> = ["dolphin", "nautilus", "nemo", "thunar", "caja", "konqueror", "spacefm", "pcmanfm"];
 
-    for (fm in fileManagers) {
-      if (Sys.command("which", [fm]) == 0) {
+    for (fm in fileManagers)
+    {
+      if (Sys.command("which", [fm]) == 0)
+      {
         exitCode = Sys.command(fm, [pathFolder]);
         if (exitCode == 0) return;
       }
@@ -1306,8 +1295,26 @@ class FileUtilSandboxed
 
     #if sys
     // TODO: figure out how to get "real" path of symlinked paths
-    final realPath:String = sys.FileSystem.fullPath(Path.join([FileUtil.gameDirectory, sanitized.join('/')]));
-    if (!realPath.startsWith(FileUtil.gameDirectory))
+    #if linux
+    // The implementation on Linux fails if the path doesn't exist
+    var realPath:Null<String> = null;
+    var unresolvedSegments:Array<String> = [];
+    while (realPath == null && sanitized.length > 0)
+    {
+      realPath = sys.FileSystem.fullPath(Path.join([FileUtil.gameDirectory].concat(sanitized)));
+      if (realPath == null) unresolvedSegments.unshift(sanitized.pop() ?? continue);
+    }
+
+    if (unresolvedSegments.length > 0)
+    {
+      if (realPath != null) unresolvedSegments.unshift(realPath);
+      realPath = Path.join(unresolvedSegments);
+    }
+    #else
+    final realPath:Null<String> = sys.FileSystem.fullPath(Path.join([FileUtil.gameDirectory].concat(sanitized)));
+    #end
+
+    if (realPath == null || !realPath.startsWith(FileUtil.gameDirectory))
     {
       return FileUtil.gameDirectory;
     }
