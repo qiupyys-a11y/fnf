@@ -163,6 +163,7 @@ class Save implements ConsoleClass
         theme: ChartEditorTheme.Light,
         playtestStartTime: false,
         playtestAudioSettings: false,
+        playtestShowCamera: false,
         playtestResultsSettings: false,
         downscroll: false,
         showNoteKinds: true,
@@ -276,6 +277,9 @@ class Save implements ConsoleClass
 
   @:saveProperty(data.optionsChartEditor.playtestAudioSettings, false)
   public var chartEditorPlaytestAudioSettings:SaveProperty<Bool>;
+
+  @:saveProperty(data.optionsChartEditor.playtestShowCamera, false)
+  public var chartEditorPlaytestShowCamera:SaveProperty<Bool>;
 
   @:saveProperty(data.optionsChartEditor.playtestResultsSettings, false)
   public var chartEditorPlaytestResultsSettings:SaveProperty<Bool>;
@@ -1468,6 +1472,11 @@ typedef SaveDataChartEditorOptions =
   var ?playtestAudioSettings:Bool;
 
   /**
+   * If true, the position the camera is being tweened to will be shown.
+   * @default `false`
+   */
+  var ?playtestShowCamera:Bool;
+  
    * If true, playtest songs will play the results screen on completion.
    * @default `false`
    */
