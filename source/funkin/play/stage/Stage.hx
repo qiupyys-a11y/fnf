@@ -145,6 +145,12 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
         prop.x = dataProp.position[0];
         prop.y = dataProp.position[1];
         prop.zIndex = dataProp.zIndex;
+
+        // Reset danceEvery value.
+        if (Std.isOfType(prop, Bopper))
+        {
+          cast(prop, Bopper).danceEvery = dataProp.danceEvery;
+        }
       }
     }
 
@@ -325,7 +331,7 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
    * @param name (Optional) A unique name for the sprite.
    *   You can call `getNamedProp(name)` to retrieve it later.
    */
-  public function addProp(prop:StageProp, ?name:String = null):Void
+  public function addProp(prop:StageProp, ?name:String):Void
   {
     if (name != null)
     {
@@ -338,7 +344,7 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
   /**
    * Add a sprite to the stage which animates to the beat of the song.
    */
-  public function addBopper(bopper:Bopper, ?name:String = null):Void
+  public function addBopper(bopper:Bopper, ?name:String):Void
   {
     boppers.push(bopper);
     this.addProp(bopper, name);
@@ -804,7 +810,7 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
   {
   }
 
-  public override function kill()
+  override public function kill()
   {
     _skipTransformChildren = true;
     alive = false;

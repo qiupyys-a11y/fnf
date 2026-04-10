@@ -44,7 +44,6 @@ class Strumline extends FlxSpriteGroup
   // Positional fixes for new strumline graphics.
   static final INITIAL_OFFSET:Float = -0.275 * STRUMLINE_SIZE;
   static final NUDGE:Float = 2.0;
-
   public static final KEY_COUNT:Int = 4;
   static final NOTE_SPLASH_CAP:Int = 6;
 
@@ -153,9 +152,7 @@ class Strumline extends FlxSpriteGroup
 
   var notesVwoosh:FlxTypedSpriteGroup<NoteSprite>;
   var holdNotesVwoosh:FlxTypedSpriteGroup<SustainTrail>;
-
   final noteStyle:NoteStyle;
-
   var noteSpacingScale:Float = 1;
 
   /**
@@ -320,7 +317,7 @@ class Strumline extends FlxSpriteGroup
     return KEY_COUNT * Strumline.NOTE_SPACING * noteSpacingScale * strumlineScale.x;
   }
 
-  public override function update(elapsed:Float):Void
+  override public function update(elapsed:Float):Void
   {
     super.update(elapsed);
 
@@ -776,7 +773,7 @@ class Strumline extends FlxSpriteGroup
 
     for (dir in DIRECTIONS)
     {
-      if (isKeyHeld(dir) && getByDirection(dir).getCurrentAnimation() == "static")
+      if (isKeyHeld(dir) && getByDirection(dir).getCurrentAnimation() == 'static')
       {
         playPress(dir);
       }
@@ -1095,6 +1092,8 @@ class Strumline extends FlxSpriteGroup
       splash.y = this.y;
       splash.y -= INITIAL_OFFSET;
       splash.y += noteStyle.getSplashOffsets()[1] * splash.scale.y;
+
+      splash.graphic.destroyOnNoUse = false;
     }
   }
 
@@ -1172,6 +1171,8 @@ class Strumline extends FlxSpriteGroup
       noteSprite.x -= NUDGE;
       noteSprite.y = -9999;
 
+      noteSprite.graphic.destroyOnNoUse = false;
+
       if (noteKind != null) noteSprite.scoreable = noteKind.scoreable;
     }
 
@@ -1212,6 +1213,8 @@ class Strumline extends FlxSpriteGroup
       holdNoteSprite.x += STRUMLINE_SIZE / 2;
       holdNoteSprite.x -= holdNoteSprite.width / 2;
       holdNoteSprite.y = -9999;
+
+      holdNoteSprite.graphic.destroyOnNoUse = false;
 
       if (noteKind != null) holdNoteSprite.scoreable = noteKind.scoreable;
     }
@@ -1347,14 +1350,16 @@ class Strumline extends FlxSpriteGroup
     #end
     return switch (direction)
     {
-      case NoteDirection.LEFT: -pos * 2;
+      case NoteDirection.LEFT:
+        -pos * 2;
       case NoteDirection.DOWN:
         -(pos * 2) + (1 * Strumline.NOTE_SPACING) * (noteSpacingScale * strumlineScale.x);
       case NoteDirection.UP:
         pos + (2 * Strumline.NOTE_SPACING) * (noteSpacingScale * strumlineScale.x);
       case NoteDirection.RIGHT:
         pos + (3 * Strumline.NOTE_SPACING) * (noteSpacingScale * strumlineScale.x);
-      default: -pos * 2;
+      default:
+        -pos * 2;
     }
   }
 

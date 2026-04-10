@@ -10,7 +10,6 @@ import flixel.math.FlxPoint;
 import flixel.math.FlxRect;
 import flixel.system.debug.log.LogStyle;
 import flixel.util.FlxColor;
-import funkin.graphics.FunkinSprite;
 import funkin.data.dialogue.ConversationRegistry;
 import funkin.data.dialogue.DialogueBoxRegistry;
 import funkin.data.dialogue.SpeakerRegistry;
@@ -67,7 +66,7 @@ class InitState extends FlxState
   /**
    * Perform a bunch of game setup, then immediately transition to the title screen.
    */
-  public override function create():Void
+  override public function create():Void
   {
     // Setup a bunch of important Flixel stuff.
     setupShit();
@@ -137,7 +136,7 @@ class InitState extends FlxState
 
       #if mobile
       // Setup Mobile FNFC launcher.
-      funkin.mobile.util.FNFCUtil.init();
+      funkin.mobile.util.FNFCProvider.init();
       #end
 
       SongEventHelper.generateEaseGraphsBitmaps();
@@ -221,7 +220,10 @@ class InitState extends FlxState
       // DISCORD API SETUP
       //
       #if FEATURE_DISCORD_RPC
-      DiscordClient.instance.init();
+      if (Preferences.enabledDiscordRPC)
+      {
+        DiscordClient.instance.init();
+      }
 
       lime.app.Application.current.onExit.add(function(exitCode)
       {
@@ -237,7 +239,9 @@ class InitState extends FlxState
       // ANDROID SETUP
       //
       #if android
-      FlxG.android.preventDefaultKeys = [flixel.input.android.FlxAndroidKey.BACK];
+      FlxG.android.preventDefaultKeys = [
+        flixel.input.android.FlxAndroidKey.BACK
+      ];
       #end
 
       //
@@ -309,21 +313,37 @@ class InitState extends FlxState
   }
 
   #if FEATURE_LOST_FOCUS_VOLUME
-  @:noCompletion var _lastFocusVolume:Null<Float>;
+  @:noCompletion
+  var _lastFocusVolume:Null<Float>;
 
-  function onLostFocus()
+  function onLostFocus():Void
   {
     if (FlxG.sound.muted || FlxG.sound.volume == 0 || FlxG.autoPause) return;
     _lastFocusVolume = FlxG.sound.volume;
     FlxG.sound.volume *= Constants.LOST_FOCUS_VOLUME_MULTIPLIER;
   }
+  #end
 
-  function onGainFocus()
+  function onGainFocus():Void
   {
+    #if !mobile
+    if (Preferences.unlockedFramerate)
+    {
+      FlxG.updateFramerate = 0;
+      FlxG.drawFramerate = 0;
+    }
+    else
+    {
+      FlxG.updateFramerate = Preferences.framerate;
+      FlxG.drawFramerate = Preferences.framerate;
+    }
+    #end
+
+    #if FEATURE_LOST_FOCUS_VOLUME
     if (FlxG.sound.muted || FlxG.autoPause) return;
     if (_lastFocusVolume != null) FlxG.sound.volume = _lastFocusVolume;
+    #end
   }
-  #end
 
   /**
    * Start the game.
@@ -368,10 +388,10 @@ class InitState extends FlxState
     // -DRESULTS
     FlxG.switchState(() -> new funkin.play.ResultState({
       storyMode: true,
-      title: "Cum Song Erect by Kawai Sprite",
-      songId: "cum",
-      characterId: "pico",
-      difficultyId: "hard",
+      title: 'Cum Song Erect by Kawai Sprite',
+      songId: 'cum',
+      characterId: 'pico',
+      difficultyId: 'hard',
       isNewHighscore: true,
       scoreData: {
         score: 1_234_567,
@@ -442,9 +462,8 @@ class InitState extends FlxState
     }
     else
     {
-      // FlxG.sound.cache(Paths.music('freakyMenu/freakyMenu'));
       #if mobile
-      funkin.mobile.util.FNFCUtil.onFNFCOpen.add(function(fnfcFile:String)
+      funkin.mobile.util.FNFCProvider.onFNFCOpen.add(function(fnfcFile:String)
       {
         flixel.tweens.FlxTween.globalManager.clear();
         flixel.util.FlxTimer.globalManager.clear();
@@ -458,7 +477,7 @@ class InitState extends FlxState
         FlxG.switchState(() -> new ChartPlaytestMenu(fnfcFile));
       });
 
-      final fnfcFile = funkin.mobile.util.FNFCUtil.queryFNFC();
+      final fnfcFile = funkin.mobile.util.FNFCProvider.queryFNFC();
       if (fnfcFile != null)
       {
         trace('launching FNFC from $fnfcFile');
@@ -573,7 +592,7 @@ class InitState extends FlxState
     //
     // FLIXEL DEBUG SETUP
     //
-    #if FEATURE_DEBUG_FUNCTIONS
+    #if (FEATURE_DEBUG_FUNCTIONS && !FLX_NO_DEBUG)
     trace('Initializing Flixel debugger...');
 
     #if !debug
