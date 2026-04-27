@@ -150,6 +150,25 @@ class Preferences
   }
 
   /**
+   * When enabled, a "tick" sound will play when a note is hit.
+   * @default `0`
+   */
+  public static var noteHitSoundVolume(get, set):Int;
+
+  static function get_noteHitSoundVolume():Int
+  {
+    return Save?.instance?.options?.noteHitSoundVolume ?? 0;
+  }
+
+  static function set_noteHitSoundVolume(value:Int):Int
+  {
+    var save:Save = Save.instance;
+    save.options.noteHitSoundVolume = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
    * If enabled, an FPS and memory counter will be displayed even if this is not a debug build.
    * Always disabled on release mobile builds.
    * @default `Off`

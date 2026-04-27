@@ -124,6 +124,10 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     {
       Preferences.strumlineBackgroundOpacity = value;
     }, Preferences.strumlineBackgroundOpacity);
+    createPrefItemPercentage('Note Hitsound Volume', 'When enabled, a "tick" sound will play when a note is hit.', function(value:Int):Void
+    {
+      Preferences.noteHitSoundVolume = value;
+    }, Preferences.noteHitSoundVolume);
     #if FEATURE_HAPTICS
     createPrefItemEnum('Haptics', 'When enabled, the game plays haptic feedback effects.', [
       "All" => HapticsMode.ALL,
