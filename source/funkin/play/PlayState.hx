@@ -3152,6 +3152,20 @@ class PlayState extends MusicBeatSubState
     if (event.eventCanceled) return;
     // Display the hit on the strums
     playerStrumline.hitNote(note, !event.isComboBreak);
+    if (Preferences.noteHitSoundVolume > 0)
+    {
+      // Calculate the time until the note should be hit.
+      // Clamp it afterwards so we never schedule in the past, or too far ahead.
+      var msUntilHit:Float = note.strumTime - Conductor.instance.songPosition;
+      var waitTime:Float = Math.max(0, msUntilHit) / 1000.0;
+
+      // Give a minor delay before playing the note hitsound to prevent audio lag.
+      new FlxTimer().start(waitTime, function(_)
+      {
+        var hitNoteSound:Null<FunkinSound> = FunkinSound.playOnce(Paths.sound('chartingSounds/hitNotePlayer'), Preferences.noteHitSoundVolume / 100.0);
+        if (hitNoteSound != null) hitNoteSound.volume = Preferences.noteHitSoundVolume / 100.0;
+      });
+    }
     if (event.doesNotesplash) playerStrumline.playNoteSplash(note.noteData.getDirection());
     if (note.isHoldNote && note.holdNoteSprite != null) playerStrumline.playNoteHoldCover(note.holdNoteSprite);
     if (vocals != null)

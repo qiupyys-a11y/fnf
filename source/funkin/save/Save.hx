@@ -110,6 +110,7 @@ class Save implements ConsoleClass
         autoPause: true,
         vsyncMode: 'Off',
         strumlineBackgroundOpacity: 0,
+        noteHitSoundVolume: 0,
         autoFullscreen: false,
         globalOffset: 0,
         audioVisualOffset: 0,
@@ -1132,6 +1133,12 @@ typedef SaveDataOptions =
    * @default `false`
    */
   var zoomCamera:Bool;
+
+  /**
+   * When enabled, a "tick" sound will play when a note is hit.
+   * @default `0`
+   */
+  var noteHitSoundVolume:Int;
 
   /**
    * If enabled, an FPS and memory counter will be displayed even if this is not a debug build.
